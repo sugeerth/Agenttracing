@@ -4,6 +4,69 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-11-28
+
+**How it was read.** Through search extracts only. arxiv.org did not
+resolve from this session, so none of the papers below was read at
+source.
+
+**Read:**
+- Executed counterfactuals: *ReplayRCA* (arXiv 2610.41025). A diagnosis
+  is scored by intervention: the environment goes back to the step
+  before, the proposed action replaces the agent's, and the agent runs
+  on. A placebo replays the agent's own action through the same
+  mechanism, and its success rate is subtracted. Also *Causal Agent
+  Replay* (arXiv 2606.08275), SILENT-Bench and CatchBench, logged
+  before.
+- Intermediate states and regressions: *CodeLift* (arXiv 2610.17224;
+  intermediate slices of a commit graded by weighted test groups, so a
+  slice passing 63 of 66 tests can score below zero), *TDAD* (arXiv
+  2603.17973; impact analysis to avoid regressions, with no patch both
+  resolved and regressing), and *Runnable Commit Untangling* (arXiv
+  2610.11593; partial repair of regressions).
+- Redundant context: *CORVUS* (arXiv 2607.22711; a synced file set in
+  place of repeated reads, with duplicate reads cut 22–86%), *Wink*
+  (arXiv 2602.17037; re-reading an unchanged file treated as a
+  misbehaviour), and *TraceLite* (arXiv 2610.28612; 41.75% of
+  observations overlap another in the same run).
+- Self-evolving harnesses: Self-HPO, Self-Harness, RRSI and Treude and
+  Baltes again. Nothing newer than late October came up.
+- Tasks from history and contamination: Claw-SWE-Bench (containers that
+  kept the reference fix in git history), RuBench (workspaces stripped
+  of history), and DeepSWE's report of agents running `git log` for the
+  fix.
+- Statistics: ParEvalLayer, EarlyEval, Bayesian optimal stopping and
+  *How Many Tasks Are Enough?*, all logged before.
+
+**Taken: nothing.** Measured before deciding:
+- **Re-reading an unchanged file** (CORVUS, Wink). The 94 recorded real
+  runs under `demo/vendors` and `demo/selfevolve/examples` hold 76 `Read`
+  calls and 246 shell calls. No `Read` repeats a path with no edit and no
+  shell call between. No read-only shell command (`cat`, `head`, `sed
+  -n`, `grep`, `ls`, `find`) repeats with no edit between. One file was
+  read twice in a run, with an edit between. The runs here are short,
+  under three shell calls each on average, so there is nothing to
+  guard.
+- **A placebo for executed counterfactuals** (ReplayRCA). `agentdiff
+  replay` already runs every corrected replay beside controls: the same
+  prefix replayed uncorrected. A correction is credited only when its
+  flip rate beats the controls' by at least 0.5 (`harness/replay.py`). That is
+  the placebo.
+- **Regressions after a fix** (TDAD, CodeLift). The termination-lag
+  rebuild of 2026-11-27 graded every intermediate state test by test:
+  0 of 83 edits lowered the number of tests passing, and no run lost a
+  fix it had. Weighted test groups would need the groups, which the
+  tasks here do not define.
+
+**Not taken, and why:**
+- **A synced file set or a re-read guard** (CORVUS). No recorded
+  occurrence, as above.
+- **Removing git history beyond the base commit** (Claw-SWE-Bench).
+  `--from-git` tasks strip history already, and finding 8 covers runs
+  inside a checkout.
+- **Partial-credit rewards** (CodeLift, *Teaching Agents to Code
+  Reliably*). They train the policy.
+
 ## 2026-11-27
 
 **How it was read.** Through search extracts and secondary summaries.
