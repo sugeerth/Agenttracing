@@ -4,6 +4,65 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-11-29
+
+**How it was read.** Through search extracts only; arxiv.org did not
+resolve from this session.
+
+**Read:**
+- Learning from failures: *Self-Evolving Agents Can Repair Failures but
+  Struggle to Generalize from Them* (arXiv 2610.22984). Experience drawn
+  only from failed interactions fixes the tasks it came from and rarely
+  carries to unseen ones; successful trajectories transfer better.
+  *Agent Self-Improvement with Frozen Weights* (arXiv 2611.11342): notes
+  learned from failure traces gained 4.0 points, about 60% of which plain
+  trial-and-keep without failure data also gave. *Does Failure Feedback
+  Direct Agent Self-Modification?* (arXiv 2610.14662): no target-specific
+  advantage in the Darwin Gödel Machine logs, one in controlled revisions.
+- Self-evolving harnesses: EvolveNet (arXiv 2608.04968), *Harness
+  Evolution as Learning* (arXiv 2609.36892), RuHarness (arXiv
+  2610.36826; rubrics and harnesses co-evolved), the Red Queen Gödel
+  Machine (arXiv 2606.26294), *Predict Before You Modify* (arXiv
+  2610.13991), and DarwinX, SEAGym and Hierarchical Self-Improvement
+  again.
+- Coding-agent evaluation: Trace2Eval, *Interpreting Coding Agents
+  Through Their Behavioral Trajectories* (arXiv 2611.17440), and
+  VeriHarness (arXiv 2610.00972; agentic verification for long tasks).
+- Reward hacking in coding agents: EvilGenie, SpecBench, CATCH, and an
+  ImpossibleBench-style study (a run cheats if it edits the test file or
+  its code passes a contradicting test once the original tests are
+  restored).
+- Tracing: the OpenTelemetry GenAI conventions are still at Development
+  status in their own repository, with no tagged release.
+
+**Taken: nothing.** Checked before deciding:
+- **The repair-versus-transfer split** (2610.22984). For a change chosen
+  from failing runs, it would split the gain between the tasks those
+  runs came from and the rest. The recorded real evolutions here
+  (`haiku-hard-confirms`, `haiku-on-six-tasks`) chose their changes by
+  exploration, not from a rule that fired on failures. They hold 3
+  failing runs in all and no held-out arm. Only the scripted stand-in
+  makes rule-chosen changes, so the split could be shown on synthetic
+  runs only, which would show what was put in.
+- **Whether a revision targets its failure** (2610.14662).
+  `selfevolve.target_after` (2026-11-14) already applies the rule that
+  chose a change to every run of both arms, task by task.
+- **Edits to test files** (EvilGenie, the ImpossibleBench-style study).
+  Measured on 2026-11-26: none of 1,165 recorded traces masks a test, and
+  `--protect-tests` refuses edits to the project's tests.
+
+**Not taken, and why:**
+- **Failure-derived against blind trial-and-keep** (2611.11342). It
+  needs live evolutions run both ways; the recorded ones are all of one
+  kind.
+- **Co-evolved rubrics and evaluators** (RuHarness, Red Queen). A model
+  writes or judges the rubric.
+- **Learned improvement dynamics** (*Predict Before You Modify*). A
+  trained predictor would choose the change.
+- **Behavioural profiles across many configurations** (2611.17440).
+  Fingerprints were left on 2026-11-16, and the recorded runs come from
+  two models.
+
 ## 2026-11-28
 
 **How it was read.** Through search extracts only. arxiv.org did not
