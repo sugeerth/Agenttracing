@@ -4,6 +4,52 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-11-30
+
+**How it was read.** Through search extracts only; arxiv.org did not
+resolve from this session.
+
+**Read:**
+- Signals before a failure: *Strained Coherence* (arXiv 2606.07889). A
+  run in which the agent states a conflict in its reasoning and then acts
+  without resolving it fails more often. A model judge reads the
+  trajectories; one replication on 43 runs was in the same direction and
+  not significant (p = 0.31). *Failure as a Process* (arXiv 2607.09510,
+  logged before) names "ignored signal": the agent goes on although the
+  evidence it needed was already in front of it.
+- Coding agents under changing requirements: *Benchmarking Coding Agents
+  under Evolving Requirements* (arXiv 2610.35488; only its references
+  were reachable), EvoCodeBench, FeatureArc (arXiv 2610.37434) and
+  SWE-Shift (arXiv 2610.32196).
+- Statistics: FromPitch2Board (arXiv 2609.34710; paired seeds, errors
+  clustered by seed), Agent-Diff (arXiv 2602.11224; a paired, clustered
+  Bayesian bootstrap), *Frozen Judges, Moving Agents* (arXiv 2609.34198;
+  an LLM judge's error changes with the agent's version), and Resolution
+  Diagnostics again.
+- Failure attribution: TrajAudit, ReCast, SearchAuditor and the
+  long-horizon attribution benchmark again. *How Coding Agents Fail
+  Their Users* (EMNLP 2026; 20,574 sessions): wrong paths and malformed
+  commands are mostly self-corrected because the shell says so at once.
+
+**Taken: nothing.** Measured before deciding:
+- **An error left unrecovered as a sign of failure** (ignored signal).
+  `process.recovery` over the 94 recorded real runs: 3 of 10 failing runs
+  and 13 of 84 passing runs left a tool error unrecovered (one-sided
+  Fisher p = 0.23). Passing runs left 24 of their 58 errors unrecovered.
+  Most are errors the agent rightly stepped past, so a flag on them would
+  mostly fire on passing runs. The `check` guard already covers the case
+  that matters, a run ending with its own check failing.
+
+**Not taken, and why:**
+- **Strained coherence.** A model judge decides which runs show it.
+- **Clustered and Bayesian bootstraps for paired runs** (FromPitch2Board,
+  Agent-Diff). AgentDiff's verdicts are exact tests over tasks, and its
+  clustered error bar came on 2026-10-29.
+- **Judge error that drifts with the agent's version.** AgentDiff's
+  graders are tests, not judges.
+- **Benchmarks of evolving requirements.** They are task suites; their
+  runs would need agents run here.
+
 ## 2026-11-29
 
 **How it was read.** Through search extracts only; arxiv.org did not
