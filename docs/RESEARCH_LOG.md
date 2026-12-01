@@ -4,6 +4,51 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-12-01
+
+**How it was read.** Through search extracts only; arxiv.org did not
+resolve from this session.
+
+**Read:**
+- Self-improvement without scoring every change: *Evaluation-Free
+  Recursive Self-Improvement for Coding Agents* (ELITE, arXiv
+  2611.21056). Which self-modification to carry forward is decided from
+  the change's own code rather than from downstream runs. Also the Mendel
+  Gödel Machine (arXiv 2608.07645; reuses trajectories already run),
+  SpecForge (arXiv 2610.15708), PRECEPT (arXiv 2611.33519), *Recursive
+  Self-Improvement on a Budget* (arXiv 2610.29121; scoring code edits
+  before they run) and *Scaling Trajectories through Recursive
+  Self-Rewrite* (arXiv 2610.02826).
+- Tasks from repository history: *SWE-Time* (arXiv 2611.12083). Backward
+  tasks ask for the first bad commit behind a regression report, in a
+  history cut at a case-specific point; forward tasks ask which CI
+  workflows a fix will trigger. The verifier scores a run 0 if the agent
+  added a remote, fetched, or brought in a commit past the cutoff. Also
+  *Time-Consistent Evaluation of Hierarchical Code Graphs* (arXiv
+  2611.17388), SWE-Next, SWE-Mirror and SWE-EVO.
+- Comparing two agent runs: NovaFabric (arXiv 2609.12582; tamper-evident,
+  replayable evidence for agent runs) and AgentAssay again, plus several
+  small open-source trace-diff tools.
+
+**Taken: nothing.** Checked before deciding:
+- **SWE-Time's leakage rule.** `gittasks.reached_outside` already flags
+  `git clone`, `fetch`, `pull`, `ls-remote` and `remote add` in a
+  `--from-git` run, beside the GitHub CLI, package indexes and URLs
+  (2026-11-06, 2026-11-17), and runs carry no `.git` above their own
+  folder (2026-11-19).
+
+**Not taken, and why:**
+- **Keeping a change on its code alone** (ELITE, scoring edits before
+  they run). A model would decide what is kept.
+- **First-bad-commit tasks** (SWE-Time). They are a task family; their
+  runs would need agents run here, and `--from-git` already builds tasks
+  from a repository's commits.
+- **Features of other trace-diff tools** (a split-half replication rule,
+  among others). The user asked that AgentDiff not copy other tools.
+- **Tamper-evident run records** (NovaFabric). The records already carry
+  each changed file's SHA-256, which the lag rebuild checks; signing
+  them is a deployment choice, not a measurement.
+
 ## 2026-11-30
 
 **How it was read.** Through search extracts only; arxiv.org did not
