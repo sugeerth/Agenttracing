@@ -4,6 +4,47 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-12-02
+
+**How it was read.** Through search extracts only; arxiv.org did not
+resolve from this session.
+
+**Read:**
+- Visible against hidden tests: *Building to the Test* (arXiv
+  2606.28430; agents satisfy the check with throwaway code and leave the
+  requested library dead), *BOBA: Built on Broken Assumptions* (arXiv
+  2611.02207; on 20-request chains from real repository histories,
+  agents finish about half the chains, and fewer than two in five with
+  no missed request or broken earlier test; an early unnoticed mistake
+  carries forward), METR's frontier risk report (a solution passing
+  every visible test and no hidden one), and *Do Coding Agents Deceive
+  Us?* and *The Verification Horizon* again.
+- Reliability: *Beyond Pass@k* again, and *The Evaluation Context
+  Protocol* (arXiv 2608.19263; an agent near 97% pass@3 and about 34%
+  pass^3).
+- Cost: TraceLab (arXiv 2606.30560; in coding-agent traces, re-read
+  context is 59.5% of cost, appended input 29.2% and output 11.2%;
+  context grew in 99.6% of steps), and *How Do AI Agents Spend Your
+  Money?* again.
+
+**Taken: nothing.** Checked before deciding:
+- **Where a run's tokens go** (TraceLab). `budget` already sums each
+  run's cached tokens apart from its input, from what the trace
+  recorded. Across the 40 recorded vendor traces under `demo/vendors`,
+  cached reads are most of the input (1,877,242 of 2,193,486 tokens).
+  A cost split by price would need each provider's cache prices, which
+  are not in the traces.
+- **pass^k beside pass@k** (ECP). AgentDiff reports pass^k with its own
+  interval (2026-10-28).
+
+**Not taken, and why:**
+- **Building to the test.** Telling throwaway code from the requested
+  library is a judgement of meaning; a model would decide it.
+- **Request chains** (BOBA). A chain of 20 requests is a task family;
+  its runs would need agents run here. `--from-git` builds single tasks
+  from commits, and chaining them is a larger change with no runs to
+  measure it on.
+
 ## 2026-12-01
 
 **How it was read.** Through search extracts only; arxiv.org did not
