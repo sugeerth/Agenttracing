@@ -4,6 +4,47 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-12-03
+
+**How it was read.** Through search extracts only; arxiv.org did not
+resolve from this session.
+
+**Read:**
+- Review with the agent's trajectory: *Diffs Are Cheap, Show Me the
+  Trajectory* (arXiv 2611.31316). A separate reviewer is given the diff
+  alone, the raw trajectory, signals it picks, an evidence-linked map of
+  facts from the trajectory, or the trajectory as a challenge to its
+  first reading. The raw trajectory raised recall in 4 of 6
+  configurations; the other views beat diff-only review by 4–7 points
+  (figures from an author's post, not checked against the paper).
+- Leaderboard reliability: *Agent Evaluation Reliability: More Tasks
+  Won't (Always) Fix An Agent Leaderboard* (arXiv 2610.00651;
+  generalizability theory over 30,859 HAL and Harbor rollouts; when
+  scaffold coverage dominates, endless similar tasks lift model-ranking
+  reliability by at most about 0.10), the Holistic Agent Leaderboard,
+  AstaBench, BenchAudit (a leaderboard re-scored with a
+  Benjamini-Hochberg correction), Tacet (arXiv 2608.27451; statistical
+  validity as a type system) and *Compound p-values for competition-based
+  testing* (arXiv 2610.20411).
+- Trajectory evaluation: AgentLens (arXiv 2607.06624) and *What Resolve
+  Rate Hides* again; *Interpreting Coding Agents Through Their
+  Behavioral Trajectories* again.
+
+**Taken: nothing.**
+
+**Not taken, and why:**
+- **Trajectory evidence for a reviewer.** The reviewer in the study is a
+  model, and its gain is in what the review recalls. Neither can be
+  measured here without a reviewer model and labelled defects.
+- **Claim-dependent reliability** (2610.00651). The generalizability
+  decomposition was left on 2026-11-06 because `icc` already splits run
+  and task variance, and `runs_or_tasks` (2026-11-07) already says what
+  more tasks would buy. Scaffold coverage is a property of a
+  leaderboard, which AgentDiff is not.
+- **Leaderboard corrections** (BenchAudit, Tacet, compound p-values).
+  AgentDiff compares arms of one experiment, and its family of tests is
+  already adjusted with Holm (2026-10-21, 2026-11-18).
+
 ## 2026-12-02
 
 **How it was read.** Through search extracts only; arxiv.org did not
