@@ -4,6 +4,89 @@ What each research run read, what it took, and what it left and why.
 Newest first. A later run never takes an idea an entry here rejected
 unless something new changes the reason.
 
+## 2026-12-07, weekly run
+
+**How it was read.** GitHub and anthropic.com at source; arxiv.org did
+not resolve, so most papers come from search extracts.
+
+**Read:**
+- Infrastructure noise: Anthropic's *Quantifying infrastructure noise in
+  agentic coding evals* (Feb 2026, read at source). On Terminal-Bench
+  2.0, infrastructure errors fell from 5.8% of runs at 1x resources to
+  0.5% uncapped, and uncapped resources added 6 points.
+- Acceptance gates in self-improving loops: *Masked Erosion* (arXiv
+  2610.38392) and its scripted analogue on GitHub (a gate on task
+  success silently drops overlapping safeguards); SAGE (arXiv 2609.36043,
+  a different paper from the SAGE logged earlier); TRUST (2611.10787);
+  TAME (2611.40416); *Winner's Curse in Self-Improvement Loops*
+  (2610.09239); REUSE (2609.33180); S-Code Verified Experience
+  (2612.07455).
+- Failure attribution: *Auditing Failure Attribution* (2610.17747; cue-only
+  predictors match judges on three benchmarks; residual accuracy where
+  cues fail).
+- Tasks from repository history: MergeReady-Bench (2612.02506; 50 tasks
+  from recently merged PRs, three grading tiers).
+- Tracing: the OpenTelemetry GenAI semantic conventions' first tagged
+  release, v0.1.0 (2026-11-21 on GitHub; cache token names, finish
+  reasons, compaction), and `client-inference.md`.
+- Noise and variance: *Measuring all the noises* (2512.21326) and its
+  eval-arena README; Trace Evolution Bench (2610.15055); Self-Improvement
+  Memory (2611.18856); TransHarness, *Harnesses That Improve
+  Themselves*, SEABench, *A Trust Layer for Agent Evaluation*,
+  AgentRewind, UserSWE, CausalFlow (extracts only).
+
+**Taken: say what the runs left out of a comparison could have done.**
+`experiments.diff` dropped harness failures before pairing and kept no
+count of them per arm. The infrastructure-noise report shows harness
+failures are not rare and depend on the resources a run gets, so a
+change that slows the agent can turn its failures into timeouts, which
+`harness/external.py` records as `infrastructure_error`. The diff now
+reports, per arm, the runs it left out. It gives an exact sign test over
+shared tasks of whether one arm loses more of its runs. It also gives
+the success difference with every left-out run counted, once against
+each arm, and whether the reading holds at both ends. Nothing it reports
+changes a verdict.
+
+Measured on synthetic arms (20 tasks, 4 runs, 300 simulations each):
+- A change that lowers B's pass rate by 0.4 on half the tasks, with 80%
+  of the extra failures recorded as harness failures: the diff found a
+  drop in 0 of 300. The sign test flagged B in 300 of 300, and the
+  reading depended on the left-out runs in 136.
+- The same agent in both arms, harness failures at 5% in each: the sign
+  test flagged an arm in 4 of 300 (1.3%). The reading depended on the
+  left-out runs in 37 of 300, since counting all of them against one arm
+  is the extreme case.
+- The recorded `demo/runs` comparison is unchanged apart from the new
+  block. No recorded arm pair here has harness failures, so there is no
+  real-run figure yet.
+
+The self-evolve keep-or-revert rule (`selfevolve.decide`) was checked and
+needs nothing: it counts every run with an outcome, harness failures as
+failures.
+
+**Not taken, and why:**
+- **OpenTelemetry v0.1.0 names** (cache read and write tokens, finish
+  reasons, compaction). It fits, but whether a non-root `invoke_agent`
+  span's usage would be counted twice with its child spans needs a
+  recorded fixture first. Left for a later run.
+- **Residual accuracy for the diagnoser** (2610.17747). The structural
+  baselines (2026-12-01 entry and earlier) already score the engine
+  against one-rule predictors; the residual subset on the labelled
+  corpora is small enough that its interval would say little. Worth
+  revisiting with a larger labelled set.
+- **Redundant changes under `--prune`** (Masked Erosion). The overlap
+  reading needs the moved-task sets of every kept change, and the margin
+  check needs a re-test per change, which can pass the 2-dollar budget
+  once many changes are kept.
+- **Gates on online multiple testing** (SAGE, TRUST, REUSE, TAME). The
+  test family is already Holm-adjusted (2026-10-21, 2026-11-18), and
+  TAME's anchors and the winner's curse are covered by `forgetting` and
+  `selection`.
+- **MergeReady's merge-ready tier** needs a judge model; its
+  deterministic part would need each repository's lint tools installed
+  and possibly network.
+- **S-Code lessons, TransHarness**: a model writes the change.
+
 ## 2026-12-03
 
 **How it was read.** Through search extracts only; arxiv.org did not

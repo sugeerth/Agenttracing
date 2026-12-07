@@ -5,6 +5,41 @@ section below was written when its feature shipped and is kept verbatim,
 so a field's meaning can be read next to the reason it exists. Version
 numbers are the schema/report versions the sections were introduced in.
 
+## The runs an experiments diff left out (`diffs[].harness_failures`)
+
+`agentdiff experiments` drops runs whose termination is a harness failure
+(`infrastructure_error`, `unexpected_error`) before comparing. That is
+right when the harness failed on its own. It is wrong when the change
+caused the failure: a change that slows the agent turns failures into
+timeouts, the external harness records a timeout as
+`infrastructure_error`, and the failure disappears. Each pairwise diff
+now carries a `harness_failures` block:
+- **Per arm:** how many runs were left out, of how many, by termination
+  and by task.
+- **Does one arm lose more?** On each shared task, the arm with the
+  larger share of its runs left out, and the exact sign test over those
+  tasks (`p`). The task is the unit.
+- **Does the reading need them?** The paired success difference worked
+  out again with every left-out run counted: as B's failures and A's
+  passes (`bounds.against_b`), then the reverse (`bounds.for_b`). `holds`
+  is true when the interval says the same at both ends.
+
+The block never changes `success_diff` or any other number. When a run
+was left out, its sentence is added to the diff's narrative.
+
+Measured on synthetic arms (20 tasks, 4 runs each, 300 simulations a
+scenario):
+- **A change that times out:** B's pass rate falls by 0.4 on half the
+  tasks, and 80% of its extra failures are recorded as harness failures.
+  The diff found a drop in 0 of 300. The sign test flagged B in 300 of
+  300, and the reading depended on the left-out runs in 136.
+- **No change, harness failures at 5% in both arms:** the sign test
+  flagged an arm in 4 of 300 (1.3%). The reading depended on the
+  left-out runs in 37 of 300, because counting every one of them against
+  one arm is the extreme case.
+- **Recorded demo runs** (`demo/runs`, no harness failures): the
+  comparison is byte-identical to before apart from the new block.
+
 ## The lag, split: verifying, then wrapping up
 
 `agentdiff lag` now finds the step where the run's own check first

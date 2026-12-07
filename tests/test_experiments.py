@@ -19,6 +19,7 @@ from agentdiff.experiments import (
     compare_experiments,
     diff,
     load_experiment,
+    harness_failures,
     summarise,
 )
 
@@ -154,3 +155,82 @@ class TestDeterminismAndLoading(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHarnessFailures(unittest.TestCase):
+    """The runs diff() leaves out, arm by arm, and whether its reading needs them."""
+
+    def arms(self, tasks, b_timeouts):
+        """Four runs per task; A passes every run, B passes the runs it finishes
+        and its first ``b_timeouts[task]`` runs are harness failures."""
+        a = [run(t, "A", run_id=f"r{i}") for t in tasks for i in range(4)]
+        b = [run(t, "B", run_id=f"r{i}", success=i >= b_timeouts.get(t, 0),
+                 termination="infrastructure_error" if i < b_timeouts.get(t, 0) else None)
+             for t in tasks for i in range(4)]
+        return a, b
+
+    def test_nothing_left_out_says_so(self):
+        a, b = self.arms(["t1", "t2"], {})
+        h = diff("A", a, "B", b)["harness_failures"]
+        self.assertEqual((h["a"]["excluded"], h["b"]["excluded"]), (0, 0))
+        self.assertTrue(h["holds"])
+        self.assertIsNone(h["p"])
+        self.assertIn("nothing was left out", h["says"])
+
+    def test_counts_per_arm_and_termination(self):
+        a, b = self.arms(["t1", "t2"], {"t1": 2})
+        h = diff("A", a, "B", b)["harness_failures"]
+        self.assertEqual(h["b"]["excluded"], 2)
+        self.assertEqual(h["b"]["of_runs"], 8)
+        self.assertEqual(h["b"]["by_termination"], {"infrastructure_error": 2})
+        self.assertEqual(h["tasks_more_excluded"], {"a": [], "b": ["t1"]})
+
+    def test_one_sided_exclusions_on_many_tasks_are_flagged(self):
+        tasks = [f"t{i}" for i in range(8)]
+        a, b = self.arms(tasks, {t: 1 for t in tasks})
+        h = diff("A", a, "B", b)["harness_failures"]
+        self.assertAlmostEqual(h["p"], 2 / 2 ** 8, places=6)
+        self.assertIn("may be causing them", h["says"])
+
+    def test_a_reading_that_needs_the_excluded_runs_says_so(self):
+        # Dropped, B's timeouts leave every task passing under both arms: no drop.
+        # Counted as B's failures, every task fails under B: a clear drop.
+        tasks = [f"t{i}" for i in range(10)]
+        a, b = self.arms(tasks, {t: 1 for t in tasks})
+        d = diff("A", a, "B", b)
+        self.assertFalse(d["success_diff"]["significant"])
+        h = d["harness_failures"]
+        self.assertTrue(h["bounds"]["against_b"]["significant"])
+        self.assertFalse(h["bounds"]["for_b"]["significant"])
+        self.assertFalse(h["holds"])
+        self.assertIn("depends on the 10 excluded", h["says"])
+        self.assertIn(h["says"], d["narrative"])
+
+    def test_a_reading_that_survives_both_ends_holds(self):
+        tasks = [f"t{i}" for i in range(10)]
+        a, b = self.arms(tasks, {"t0": 1})
+        h = diff("A", a, "B", b)["harness_failures"]
+        self.assertTrue(h["holds"])
+        self.assertIn("holds whatever they were", h["says"])
+
+    def test_tasks_with_every_run_excluded_still_count_at_the_ends(self):
+        a, b = self.arms(["t1", "t2"], {"t1": 4})
+        d = diff("A", a, "B", b)
+        self.assertEqual(d["shared_tasks"], 1)  # t1 has nothing left under B
+        h = d["harness_failures"]
+        self.assertEqual(h["bounds"]["against_b"]["observed"], 0.5)
+        self.assertEqual(h["excluded_on_shared_tasks"], 4)
+
+    def test_the_primary_reading_is_untouched(self):
+        tasks = [f"t{i}" for i in range(6)]
+        a, b = self.arms(tasks, {"t0": 2, "t3": 1})
+        d = diff("A", a, "B", b)
+        kept_b = [t for t in b if t.outcome.termination is None]
+        self.assertEqual(d["success_diff"], diff("A", a, "B", kept_b)["success_diff"])
+
+    def test_direct_call_matches_the_block_in_diff(self):
+        a, b = self.arms(["t1", "t2", "t3"], {"t2": 3})
+        d = diff("A", a, "B", b)
+        self.assertEqual(harness_failures("A", a, "B", b, d["success_diff"]["significant"]),
+                         d["harness_failures"])
+
