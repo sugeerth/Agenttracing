@@ -1,17 +1,11 @@
 # AgentDiff — git diff for AI agents
 
-Two agents ran the same task. One succeeded, one did not. AgentDiff
-compares the two trajectories step by step, names the decisive step
-with the evidence for it, reads each run on its own (what it did, what
-its answer rests on, what to take forward), and closes the loop: run
-any model or agent, compare, replay the decisive step to verify it,
-narrate through a provider that may never alter a number.
+Two agents ran the same task. One succeeded, one did not. AgentDiff compares the two trajectories step by step, names the decisive step with the evidence for it, reads each run on its own (what it did, what its answer rests on, what to take forward), and closes the loop: run any model or agent, compare, replay the decisive step to verify it, narrate through a provider that may never alter a number.
 
 Pure Python 3.10+, no dependencies, deterministic. The analysis engine
 contains no network code; only the harness talks to a model.
 
-<p align="center"><a href="https://sugeerth.github.io/agentdiff/"><img src=".github/demo.png" alt="AgentDiff project page" width="880"></a></p>
-<p align="center"><b><a href="https://sugeerth.github.io/agentdiff/">Project page and repeatability dashboard →</a></b></p>
+<p align="center"><a href="https://sugeerth.github.io/agentdiff/"><img src=".github/demo.png" alt="AgentDiff project page" width="880"></a><br><b><a href="https://sugeerth.github.io/agentdiff/">Project page and repeatability dashboard →</a></b></p>
 
 ## Quick start
 
