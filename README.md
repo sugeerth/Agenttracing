@@ -10,6 +10,9 @@ narrate through a provider that may never alter a number.
 Pure Python 3.10+, no dependencies, deterministic. The analysis engine
 contains no network code; only the harness talks to a model.
 
+<p align="center"><a href="https://sugeerth.github.io/agentdiff/"><img src=".github/demo.png" alt="AgentDiff project page" width="880"></a></p>
+<p align="center"><b><a href="https://sugeerth.github.io/agentdiff/">Project page and repeatability dashboard →</a></b></p>
+
 ## Quick start
 
 ```bash
