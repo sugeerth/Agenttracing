@@ -414,6 +414,20 @@ and is kept, retired as noisy, or marked blind. A corpus read twice is
 not counted twice. Learned on the 60-task procedural corpus and carried
 to the 16-task suite, 5 of 6 evals were kept.
 
+## Runs left out of a comparison
+
+A run the harness failed (`infrastructure_error`, `unexpected_error`) is
+not the agent's failure, so `agentdiff experiments` leaves it out. But a
+change can cause harness failures: a slower agent times out, and the
+external harness records a timeout as `infrastructure_error`. Each
+pairwise diff in `experiments.json` therefore says how many runs each
+arm lost and on which tasks. It gives an exact sign test of whether one
+arm loses more over the shared tasks. It also says whether the success
+reading would stand with every left-out run counted, as failures of one
+arm and then of the other (`harness_failures.holds`). These are reported
+beside the verdict and never change it. See `docs/CHANGELOG.md` for the
+measurement.
+
 ## Commands
 
 ```bash

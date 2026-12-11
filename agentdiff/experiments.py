@@ -38,7 +38,7 @@ from typing import Optional, Sequence
 
 from .reliability import action_sequence, runs_advisory, sequence_similarity
 from .statistics import (BOOTSTRAP_SAMPLES, BOOTSTRAP_SEED,
-                         paired_bootstrap_difference, wilson_interval)
+                         paired_bootstrap_difference, sign_test, wilson_interval)
 from .trace import HARNESS_TERMINATIONS, Trajectory
 
 #: continuous metrics averaged per experiment and diffed pairwise.
@@ -61,6 +61,114 @@ def _excluding_harness_failures(runs: Sequence[Trajectory]) -> tuple[list, int]:
     kept = [t for t in runs
             if (t.outcome.termination or "") not in HARNESS_TERMINATIONS]
     return kept, len(runs) - len(kept)
+
+
+def _task_passes(runs: Sequence[Trajectory], excluded_as: Optional[bool]) -> Optional[bool]:
+    """One task under one experiment, the way :func:`diff` reads it: passing
+    only if every counted run passed. ``excluded_as`` is what a harness
+    failure counts as: ``None`` leaves it out (the reading :func:`diff`
+    uses), ``True`` or ``False`` counts it as a pass or a failure. ``None``
+    back when no run is left to count."""
+    counted = []
+    for t in runs:
+        if (t.outcome.termination or "") in HARNESS_TERMINATIONS:
+            if excluded_as is not None:
+                counted.append(excluded_as)
+        else:
+            counted.append(bool(t.outcome.success))
+    return all(counted) if counted else None
+
+
+def harness_failures(name_a: str, runs_a: Sequence[Trajectory],
+                     name_b: str, runs_b: Sequence[Trajectory],
+                     significant: bool) -> dict:
+    """The runs :func:`diff` left out as harness failures, arm by arm, and
+    what they could have done to its success reading.
+
+    Leaving a harness failure out is right when the harness failed for
+    reasons of its own. It is wrong when the change caused it: a change that
+    makes the agent slower can turn its failures into timeouts, and a timeout
+    recorded as a harness failure is dropped instead of counted. Two checks,
+    neither deciding anything:
+
+    * **Does one arm lose more runs?** Per task, which arm had more of its
+      runs excluded, and the exact sign test over those tasks. The task is
+      the unit, as it is everywhere else in this module.
+    * **Does the success reading depend on them?** The paired success
+      difference worked out twice more, with every excluded run counted,
+      once each way round: against B (B's excluded runs failed, A's passed)
+      and for B (the reverse). If the interval's reading is the same at both
+      ends, it holds whatever the excluded runs would have done.
+    """
+    raw_a, raw_b = _by_task(runs_a), _by_task(runs_b)
+    shared = sorted(set(raw_a) & set(raw_b))
+
+    def arm(raw: dict) -> dict:
+        by_term: dict[str, int] = {}
+        per_task: dict[str, int] = {}
+        total = 0
+        for task in sorted(raw):
+            for t in raw[task]:
+                total += 1
+                term = t.outcome.termination or ""
+                if term in HARNESS_TERMINATIONS:
+                    by_term[term] = by_term.get(term, 0) + 1
+                    per_task[task] = per_task.get(task, 0) + 1
+        return {"excluded": sum(per_task.values()), "of_runs": total,
+                "by_termination": by_term, "per_task": per_task}
+
+    out = {"a": arm(raw_a), "b": arm(raw_b)}
+    more_b = [t for t in shared
+              if out["b"]["per_task"].get(t, 0) * len(raw_a[t])
+              > out["a"]["per_task"].get(t, 0) * len(raw_b[t])]
+    more_a = [t for t in shared
+              if out["a"]["per_task"].get(t, 0) * len(raw_b[t])
+              > out["b"]["per_task"].get(t, 0) * len(raw_a[t])]
+    out["tasks_more_excluded"] = {"a": more_a, "b": more_b}
+    out["p"] = sign_test(len(more_a), len(more_b))
+    out["p_basis"] = ("exact two-sided sign test over shared tasks: on each, "
+                      "the arm with the larger share of its runs excluded")
+
+    excluded_shared = sum(out[k]["per_task"].get(t, 0) for k in ("a", "b") for t in shared)
+    bounds = {}
+    for label, a_as, b_as in (("against_b", True, False), ("for_b", False, True)):
+        pa = [_task_passes(raw_a[t], a_as) for t in shared]
+        pb = [_task_passes(raw_b[t], b_as) for t in shared]
+        r = paired_bootstrap_difference(pa, pb)
+        bounds[label] = {k: r[k] for k in ("observed", "low", "high", "significant")}
+    out["bounds"] = bounds
+    out["excluded_on_shared_tasks"] = excluded_shared
+    out["holds"] = (excluded_shared == 0
+                    or all(b["significant"] == significant for b in bounds.values()))
+    out["says"] = _harness_failures_says(name_a, name_b, out, significant)
+    return out
+
+
+def _harness_failures_says(name_a: str, name_b: str, h: dict, significant: bool) -> str:
+    a, b = h["a"], h["b"]
+    if not a["excluded"] and not b["excluded"]:
+        return "No run of either experiment was a harness failure; nothing was left out."
+    text = (f"Left out as harness failures: {a['excluded']} of {a['of_runs']} run(s) of "
+            f"{name_a} and {b['excluded']} of {b['of_runs']} of {name_b}.")
+    more_a, more_b = h["tasks_more_excluded"]["a"], h["tasks_more_excluded"]["b"]
+    if more_a or more_b:
+        text += (f" {name_b} lost the larger share on {len(more_b)} task(s) and {name_a} on "
+                 f"{len(more_a)}, sign test p = {h['p']:.3g}")
+        text += (": the change may be causing them, so read them as its failures too."
+                 if h["p"] is not None and h["p"] < 0.05 else
+                 ", which these tasks cannot tell from chance.")
+    if h["excluded_on_shared_tasks"] == 0:
+        return text
+    if h["holds"]:
+        text += (" The success reading holds whatever they were: counted as failures of either "
+                 "experiment, the interval says the same.")
+    else:
+        flips = [k for k, v in h["bounds"].items() if v["significant"] != significant]
+        which = {"against_b": f"if {name_b}'s were failures and {name_a}'s passes",
+                 "for_b": f"if {name_a}'s were failures and {name_b}'s passes"}
+        text += (f" The success reading depends on the {h['excluded_on_shared_tasks']} excluded "
+                 f"run(s) on shared tasks: it would change " + " and ".join(which[k] for k in flips) + ".")
+    return text
 
 
 def summarise(name: str, runs: Sequence[Trajectory]) -> dict:
@@ -226,6 +334,7 @@ def diff(name_a: str, runs_a: Sequence[Trajectory],
                for name, getter in _CONTINUOUS.items()}
     _adjust_for_multiplicity(metrics)
     similarity = _cross_similarity(shared, tasks_a, tasks_b)
+    excluded = harness_failures(name_a, runs_a, name_b, runs_b, success["significant"])
 
     return {
         "a": name_a, "b": name_b,
@@ -237,8 +346,11 @@ def diff(name_a: str, runs_a: Sequence[Trajectory],
                           "task's own k, not the friendliest run"),
         "metric_diffs": metrics,
         "similarity": similarity,
+        "harness_failures": excluded,
         "narrative": _diff_narrative(name_a, name_b, shared, success,
-                                     metrics, similarity),
+                                     metrics, similarity)
+                     + (" " + excluded["says"]
+                        if excluded["a"]["excluded"] or excluded["b"]["excluded"] else ""),
     }
 
 
